@@ -33,27 +33,26 @@ class Rule:
     premises: tuple
     conclusion: Predicate
 
+    def rename_predicate(self, p: Predicate, mapping: dict, counter: int) -> Predicate:
+        new_args = []
+        for arg in p.args:
+            if isinstance(arg, Variable):
+                if arg not in mapping:
+                    mapping[arg] = Variable(f"{arg.name}_{counter}")
+                new_args.append(mapping[arg])
+            else:
+                new_args.append(arg)
+        return Predicate(p.name, tuple(new_args))
+
     def standardize(self, counter: int) -> Rule:
         mapping = {}
-
-        def rename(p: Predicate) -> Predicate:
-            new_args = []
-            for arg in p.args:
-                if isinstance(arg, Variable):
-                    if arg not in mapping:
-                        mapping[arg] = Variable(f"{arg.name}_{counter}")
-                    new_args.append(mapping[arg])
-                else:
-                    new_args.append(arg)
-            return Predicate(p.name, tuple(new_args))
-
-        new_premises = tuple(rename(p) for p in self.premises)
-        new_conclusion = rename(self.conclusion)
+        new_premises = tuple(self.rename_predicate(p, mapping, counter) for p in self.premises)
+        new_conclusion = self.rename_predicate(self.conclusion, mapping, counter)
         return Rule(self.name, new_premises, new_conclusion)
 
     def __str__(self) -> str:
-        left = " ∧ ".join(str(p) for p in self.premises)
-        return f"{self.name}: {left} → {self.conclusion}"
+        left = " & ".join(str(p) for p in self.premises)
+        return f"{self.name}: {left} => {self.conclusion}"
 
 
 def predicate(text: str) -> Predicate:
